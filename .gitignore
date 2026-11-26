@@ -1,0 +1,15 @@
+node_modules/
+.next/
+dist/
+.env
+*.tsbuildinfo
+coverage/
+test-results/
+playwright-report/
+.npm-cache/
+.local-postgres/
+.local-postgres-target/
+local-postgres-target.log
+local-postgres.log
+.local-runtime/
+apps/web/public/monaco/
