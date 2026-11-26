@@ -1,0 +1,40 @@
+{
+  "name": "queryforge",
+  "private": true,
+  "packageManager": "pnpm@10.24.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev -w apps/api\" \"npm run dev -w apps/web\"",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "tsc --noEmit -p apps/api && tsc --noEmit -p apps/web",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:e2e": "playwright test",
+    "prepare:editor": "node scripts/prepare-editor.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1",
+    "@testcontainers/postgresql": "^12.2.2",
+    "@types/node": "^22.19.0",
+    "concurrently": "^9.2.1",
+    "dotenv": "^18.0.10",
+    "eslint": "^9.39.0",
+    "prettier": "^3.10.1",
+    "prisma": "^7.10.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.46.0",
+    "vitest": "^5.1.1"
+  },
+  "overrides": {
+    "dompurify": "3.4.18",
+    "effect": "3.22.1"
+  },
+  "type": "module"
+}
