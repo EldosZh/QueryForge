@@ -1,0 +1,5 @@
+{
+  "name": "@queryforge/shared",
+  "private": true,
+  "type": "module"
+}
