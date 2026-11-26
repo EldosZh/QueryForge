@@ -1,0 +1,115 @@
+name: queryforge
+services:
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      API_URL: http://api:4000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    networks: [edge, control]
+    restart: unless-stopped
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://queryforge:${METADATA_PASSWORD:-local-metadata-password}@metadata:5432/queryforge
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Set a random 64-character hex ENCRYPTION_KEY in .env}
+      APP_ORIGIN: http://localhost:3000
+      NODE_ENV: development
+      PORT: 4000
+      TARGET_ALLOWLIST: sample-db:5432/sample
+      ALLOW_PLAINTEXT_TARGETS: "true"
+      REGISTRATION_ENABLED: "true"
+      REDIS_URL: redis://redis:6379
+      HISTORY_RETENTION_DAYS: 30
+    depends_on:
+      metadata:
+        condition: service_healthy
+      sample-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks: [control, metadata, targets]
+    restart: unless-stopped
+  metadata:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: queryforge
+      POSTGRES_USER: queryforge
+      POSTGRES_PASSWORD: ${METADATA_PASSWORD:-local-metadata-password}
+    volumes: [metadata:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U queryforge -d queryforge]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [metadata]
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, "yes"]
+    volumes: [redis:/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [metadata]
+    restart: unless-stopped
+  sample-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: sample
+      POSTGRES_USER: sample_admin
+      POSTGRES_PASSWORD: local-sample-admin-password
+    volumes:
+      - sample:/var/lib/postgresql/data
+      - ./docker/sample.sql:/docker-entrypoint-initdb.d/01-sample.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U sample_admin -d sample]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [targets]
+    restart: unless-stopped
+networks:
+  edge: {}
+  control:
+    internal: true
+  metadata:
+    internal: true
+  targets:
+    internal: true
+volumes:
+  metadata: {}
+  sample: {}
+  redis: {}
