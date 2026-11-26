@@ -1,0 +1,11 @@
+node_modules
+**/.next
+**/dist
+apps/web/public/monaco
+pnpm-lock.yaml
+package-lock.json
+.local-postgres
+.local-postgres-target
+.local-runtime
+test-results
+playwright-report
