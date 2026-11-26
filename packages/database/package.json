@@ -1,0 +1,5 @@
+{
+  "name": "@queryforge/database",
+  "private": true,
+  "type": "module"
+}
