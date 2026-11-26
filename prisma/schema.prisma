@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String                 @id @default(uuid()) @db.Uuid
+  email        String                 @unique
+  passwordHash String
+  role         String                 @default("Developer")
+  createdAt    DateTime               @default(now()) @db.Timestamptz
+  sessions     Session[]
+  connections  DatabaseConnection[]
+  permissions  ConnectionPermission[]
+  queries      SavedQuery[]
+  folders      QueryFolder[]
+  history      QueryHistory[]
+  preference   UserPreference?
+  audits       AuditLog[]
+}
+
+model Session {
+  id        String   @id
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  csrf      String
+  expiresAt DateTime @db.Timestamptz
+
+  @@index([userId])
+}
+
+model DatabaseConnection {
+  id          String                 @id @default(uuid()) @db.Uuid
+  ownerId     String                 @db.Uuid
+  owner       User                   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name        String
+  host        String
+  port        Int                    @default(5432)
+  database    String
+  username    String
+  secret      String
+  ssl         Boolean                @default(true)
+  readOnly    Boolean                @default(true)
+  createdAt   DateTime               @default(now()) @db.Timestamptz
+  permissions ConnectionPermission[]
+  queries     SavedQuery[]
+  history     QueryHistory[]
+
+  @@index([ownerId])
+}
+
+model ConnectionPermission {
+  id           String             @id @default(uuid()) @db.Uuid
+  userId       String             @db.Uuid
+  connectionId String             @db.Uuid
+  access       String             @default("read")
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  connection   DatabaseConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, connectionId])
+}
+
+model QueryFolder {
+  id      String       @id @default(uuid()) @db.Uuid
+  userId  String       @db.Uuid
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name    String
+  queries SavedQuery[]
+
+  @@unique([userId, name])
+}
+
+model SavedQuery {
+  id           String              @id @default(uuid()) @db.Uuid
+  userId       String              @db.Uuid
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  connectionId String?             @db.Uuid
+  connection   DatabaseConnection? @relation(fields: [connectionId], references: [id], onDelete: SetNull)
+  folderId     String?             @db.Uuid
+  folder       QueryFolder?        @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  name         String
+  sql          String
+  favorite     Boolean             @default(false)
+  updatedAt    DateTime            @updatedAt @db.Timestamptz
+
+  @@index([userId])
+}
+
+model QueryHistory {
+  id           String             @id @default(uuid()) @db.Uuid
+  userId       String             @db.Uuid
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  connectionId String             @db.Uuid
+  connection   DatabaseConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  sql          String
+  duration     Int
+  status       String
+  error        String?
+  rowCount     Int                @default(0)
+  createdAt    DateTime           @default(now()) @db.Timestamptz
+
+  @@index([userId, createdAt])
+}
+
+model UserPreference {
+  userId    String  @id @db.Uuid
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  theme     String  @default("dark")
+  recordSql Boolean @default(false)
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action    String
+  resource  String?
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  @@index([userId, createdAt])
+}
